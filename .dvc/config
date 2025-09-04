@@ -1,6 +1,8 @@
 [core]
-    remote = s3store
+    remote = local_storage
 ['remote "storage"']
     url = ../dvc_storage
 ['remote "s3store"']
     url = s3://mon-bucket/spam-detector
+['remote "local_storage"']
+    url = ../../dvc_storage
