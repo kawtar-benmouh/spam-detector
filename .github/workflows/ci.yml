@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # ⚠️ CI minimaliste : on génère un petit dataset de test
+      # (ainsi on n'a PAS besoin du remote DVC pendant la CI)
+      - name: Prepare tiny dataset for CI
+        run: |
+          mkdir -p data
+          cat > data/emails.csv << 'EOF'
+          text,label
+          "Win a FREE iPhone now!!! Click here",spam
+          "Bonjour, la réunion est à 14h.",non-spam
+          "Vous avez gagné 100000€ cliquez ici",spam
+          "Merci pour votre message, à demain.",non-spam
+          "Exclusive deal!!! Free entry, click",spam
+          "Peux-tu envoyer le rapport ?",non-spam
+          "Limited offer!!! claim your prize",spam
+          "On déjeune à midi ?",non-spam
+          "Get rich fast!!! click the link",spam
+          "Je joins le compte-rendu",non-spam
+          "URGENT: confirm your bank info",spam
+          "Bonjour, voici le reçu demandé",non-spam
+          "FREE cash, act now!!!",spam
+          "Réunion déplacée à 15h",non-spam
+          "Congratulations you WON!!!",spam
+          "Merci, bonne journée",non-spam
+          "Claim your reward now",spam
+          "Pense à valider la note de frais",non-spam
+          "Win gift cards instantly",spam
+          "Rendez-vous confirmé",non-spam
+          EOF
+
+      - name: Train
+        run: python train.py
+
+      - name: Run tests
+        run: pytest -v
+
+      # (Optionnel) Conserver le modèle en artefact de CI
+      - name: Upload model artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-and-vectorizer
+          path: |
+            model.pkl
+            vectorizer.pkl
+            metadata.json
+            metrics.txt
